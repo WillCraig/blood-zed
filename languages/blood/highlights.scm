@@ -23,6 +23,7 @@
 
 [
   "namespace"
+  "as"
   "struct"
   "enum"
   "const"
@@ -111,6 +112,8 @@
 (parameter name: [(identifier) (raw_identifier)] @variable.parameter)
 (closure_parameter name: [(identifier) (raw_identifier)] @variable.parameter)
 (block_params name: [(identifier) (raw_identifier)] @variable.parameter)
+(loop_state name: [(identifier) (raw_identifier)] @variable)
+(let_member name: [(identifier) (raw_identifier)] @variable)
 
 ;;; Constructors and variants
 (construct_expr
