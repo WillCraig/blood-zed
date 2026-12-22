@@ -275,3 +275,69 @@ impl zed::Extension for BloodExtension {
 }
 
 zed::register_extension!(BloodExtension);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn env(pairs: &[(&str, &str)]) -> Vec<(String, String)> {
+        pairs
+            .iter()
+            .map(|(key, value)| (key.to_string(), value.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn merge_env_overrides_and_appends() {
+        let base = env(&[("PATH", "/bin"), ("HOME", "/home/test")]);
+        let overrides = HashMap::from([
+            ("PATH".to_string(), "/custom/bin".to_string()),
+            ("BLOOD_STD_STORE".to_string(), "/store".to_string()),
+        ]);
+        let merged = merge_env(base, Some(&overrides));
+        assert_eq!(env_value(&merged, "PATH").as_deref(), Some("/custom/bin"));
+        assert_eq!(env_value(&merged, "HOME").as_deref(), Some("/home/test"));
+        assert_eq!(
+            env_value(&merged, "BLOOD_STD_STORE").as_deref(),
+            Some("/store")
+        );
+        assert_eq!(merged.len(), 3);
+    }
+
+    #[test]
+    fn tilde_expansion_uses_home() {
+        let shell_env = env(&[("HOME", "/home/test")]);
+        assert_eq!(
+            expand_tilde("~/bin/blood".to_string(), &shell_env),
+            "/home/test/bin/blood"
+        );
+        assert_eq!(expand_tilde("~".to_string(), &shell_env), "/home/test");
+        assert_eq!(
+            expand_tilde("/abs/blood".to_string(), &shell_env),
+            "/abs/blood"
+        );
+        assert_eq!(expand_tilde("~/blood".to_string(), &env(&[])), "~/blood");
+    }
+
+    #[test]
+    fn version_key_orders_numerically() {
+        assert!(version_key("blood-0.0.20") > version_key("blood-0.0.9"));
+        assert!(version_key("blood-0.1.0") > version_key("blood-0.0.19"));
+        assert_eq!(version_key("blood-0.0.19"), vec![0, 0, 19]);
+        assert_eq!(version_key("blood-v0.0.19"), vec![0, 0, 19]);
+        assert_eq!(version_key("blood-0.0.20-rc1"), vec![0, 0, 20]);
+    }
+
+    #[test]
+    fn home_dir_prefers_home_and_falls_back() {
+        assert_eq!(
+            home_dir(&env(&[("HOME", "/home/test")])),
+            Some(PathBuf::from("/home/test"))
+        );
+        assert_eq!(
+            home_dir(&env(&[("USERPROFILE", "C:/Users/test")])),
+            Some(PathBuf::from("C:/Users/test"))
+        );
+        assert_eq!(home_dir(&env(&[])), None);
+    }
+}

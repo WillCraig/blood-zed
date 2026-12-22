@@ -94,6 +94,7 @@ scanned as a flat token. These are upstream tree-sitter grammar limitations.
 ## Development
 
 ```sh
+cargo test
 cargo build --release --target wasm32-wasip2
 ```
 
