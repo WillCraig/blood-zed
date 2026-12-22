@@ -1,0 +1,17 @@
+id = "blood"
+name = "Blood"
+description = "Blood language support: syntax highlighting, outline, indentation, tasks, and the `blood lsp` language server."
+version = "0.1.0"
+schema_version = 1
+authors = ["Will Craig"]
+repository = "https://github.com/WillCraig/blood-zed"
+
+[language_servers.blood]
+name = "Blood"
+languages = ["Blood"]
+
+# The grammar mirror holds the generated `src/parser.c` and `src/scanner.c` at
+# the repository root. Bump `rev` when `anomalyco/tree-sitter-blood` updates.
+[grammars.blood]
+repository = "https://github.com/anomalyco/tree-sitter-blood"
+rev = "53868306130cb4039580b2d12bf9d57684f93ab8"

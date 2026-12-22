@@ -1,0 +1,26 @@
+name = "Blood"
+grammar = "blood"
+path_suffixes = ["blood"]
+line_comments = ["// ", "/// "]
+tab_size = 4
+word_characters = ["#"]
+
+brackets = [
+  { start = "(", end = ")", close = true, newline = true },
+  { start = "[", end = "]", close = true, newline = true },
+  { start = "{", end = "}", close = true, newline = true },
+  { start = "\"\"\"", end = "\"\"\"", close = true, newline = true, not_in = [
+    "comment",
+    "string",
+  ] },
+  { start = "\"", end = "\"", close = true, newline = false, not_in = [
+    "comment",
+    "string",
+  ] },
+  { start = "'", end = "'", close = true, newline = false, not_in = [
+    "comment",
+    "string",
+  ] },
+]
+
+# Blood has no /* */ comments, so no block comment pair here.
