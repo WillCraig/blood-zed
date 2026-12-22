@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip2
+          components: rustfmt, clippy
+      - name: Check formatting
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --release --target wasm32-wasip2 -- -D warnings
+      - name: Build extension
+        run: cargo build --release --target wasm32-wasip2
+      - name: Validate manifests
+        run: |
+          python3 - <<'PY'
+          import json, tomllib
+          tomllib.load(open("extension.toml", "rb"))
+          tomllib.load(open("languages/blood/config.toml", "rb"))
+          json.load(open("languages/blood/tasks.json"))
+          PY

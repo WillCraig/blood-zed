@@ -25,10 +25,7 @@ impl BloodExtension {
                 candidates.push(path.to_string());
             }
         };
-        if let Some(home) =
-            env_value(shell_env, "HOME").or_else(|| env_value(shell_env, "USERPROFILE"))
-        {
-            let home = PathBuf::from(home);
+        if let Some(home) = home_dir(shell_env) {
             push_candidate(home.join(".blood").join("bin").join("blood"));
             push_candidate(home.join(".blood").join("default").join("blood"));
             push_candidate(home.join(".local").join("blood").join("blood"));
@@ -123,7 +120,7 @@ impl BloodExtension {
                 .then_some((name, binary_path))
             })
             .collect();
-        candidates.sort_by(|a, b| a.0.cmp(&b.0));
+        candidates.sort_by_key(|entry| version_key(&entry.0));
         candidates.pop().map(|(_, path)| path)
     }
 
@@ -141,6 +138,40 @@ impl BloodExtension {
             }
         }
     }
+}
+
+fn home_dir(env: &[(String, String)]) -> Option<PathBuf> {
+    env_value(env, "HOME")
+        .or_else(|| env_value(env, "USERPROFILE"))
+        .map(PathBuf::from)
+}
+
+fn expand_tilde(path: String, env: &[(String, String)]) -> String {
+    if path == "~" {
+        return home_dir(env)
+            .map(|home| home.to_string_lossy().into_owned())
+            .unwrap_or(path);
+    }
+    if let Some(rest) = path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\")) {
+        if let Some(home) = home_dir(env) {
+            return home.join(rest).to_string_lossy().into_owned();
+        }
+    }
+    path
+}
+
+fn version_key(name: &str) -> Vec<u64> {
+    name.trim_start_matches("blood-")
+        .trim_start_matches('v')
+        .split('.')
+        .map(|part| {
+            part.chars()
+                .take_while(|ch| ch.is_ascii_digit())
+                .collect::<String>()
+                .parse()
+                .unwrap_or(0)
+        })
+        .collect()
 }
 
 fn env_value(env: &[(String, String)], key: &str) -> Option<String> {
@@ -205,7 +236,7 @@ impl zed::Extension for BloodExtension {
                 env_overrides = binary.env;
                 if let Some(path) = binary.path {
                     return Ok(zed::Command {
-                        command: path,
+                        command: expand_tilde(path, &shell_env),
                         args,
                         env: merge_env(shell_env, env_overrides.as_ref()),
                     });
