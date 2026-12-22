@@ -17,24 +17,30 @@ impl BloodExtension {
             return Some(path);
         }
 
-        let mut candidates: Vec<PathBuf> = Vec::new();
+        // WASI only preopens the extension work directory, so ask the host
+        // `which` delegation to validate candidates outside the sandbox.
+        let mut candidates: Vec<String> = Vec::new();
+        let mut push_candidate = |path: PathBuf| {
+            if let Some(path) = path.to_str() {
+                candidates.push(path.to_string());
+            }
+        };
         if let Some(home) =
             env_value(shell_env, "HOME").or_else(|| env_value(shell_env, "USERPROFILE"))
         {
             let home = PathBuf::from(home);
-            candidates.push(home.join(".blood").join("bin").join("blood"));
-            candidates.push(home.join(".blood").join("default").join("blood"));
-            candidates.push(home.join(".local").join("blood").join("blood"));
-            candidates.push(home.join(".local").join("bin").join("blood"));
+            push_candidate(home.join(".blood").join("bin").join("blood"));
+            push_candidate(home.join(".blood").join("default").join("blood"));
+            push_candidate(home.join(".local").join("blood").join("blood"));
+            push_candidate(home.join(".local").join("bin").join("blood"));
         }
         if let Some(root) = env_value(shell_env, "BLOOD_HOME") {
-            candidates.push(PathBuf::from(root).join("bin").join("blood"));
+            push_candidate(PathBuf::from(root).join("bin").join("blood"));
         }
 
         candidates
             .into_iter()
-            .find(|path| path.is_file())
-            .map(|path| path.to_string_lossy().into_owned())
+            .find_map(|candidate| worktree.which(&candidate))
     }
 
     fn download_latest_binary(&mut self, language_server_id: &LanguageServerId) -> Result<String> {

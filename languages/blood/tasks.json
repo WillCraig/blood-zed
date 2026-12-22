@@ -1,28 +1,23 @@
 [
   {
     "label": "blood check",
-    "command": "blood",
-    "args": ["check"]
+    "command": "b=$(command -v blood 2>/dev/null || true); [ -n \"$b\" ] || b=\"$HOME/.blood/bin/blood\"; [ -x \"$b\" ] || b=\"$HOME/.local/blood/blood\"; [ -x \"$b\" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; exec \"$b\" check"
   },
   {
     "label": "blood test",
-    "command": "blood",
-    "args": ["test"]
+    "command": "b=$(command -v blood 2>/dev/null || true); [ -n \"$b\" ] || b=\"$HOME/.blood/bin/blood\"; [ -x \"$b\" ] || b=\"$HOME/.local/blood/blood\"; [ -x \"$b\" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; exec \"$b\" test"
   },
   {
     "label": "blood test current file",
-    "command": "blood",
-    "args": ["test", "$ZED_RELATIVE_FILE"]
+    "command": "b=$(command -v blood 2>/dev/null || true); [ -n \"$b\" ] || b=\"$HOME/.blood/bin/blood\"; [ -x \"$b\" ] || b=\"$HOME/.local/blood/blood\"; [ -x \"$b\" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; exec \"$b\" test \"$ZED_RELATIVE_FILE\""
   },
   {
     "label": "blood test $ZED_CUSTOM_test_name",
-    "command": "blood",
-    "args": ["test", "-k", "$ZED_CUSTOM_test_name"],
+    "command": "b=$(command -v blood 2>/dev/null || true); [ -n \"$b\" ] || b=\"$HOME/.blood/bin/blood\"; [ -x \"$b\" ] || b=\"$HOME/.local/blood/blood\"; [ -x \"$b\" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; exec \"$b\" test -k \"$ZED_CUSTOM_test_name\"",
     "tags": ["blood-test"]
   },
   {
     "label": "blood build",
-    "command": "blood",
-    "args": ["build"]
+    "command": "b=$(command -v blood 2>/dev/null || true); [ -n \"$b\" ] || b=\"$HOME/.blood/bin/blood\"; [ -x \"$b\" ] || b=\"$HOME/.local/blood/blood\"; [ -x \"$b\" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; exec \"$b\" build"
   }
 ]

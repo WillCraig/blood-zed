@@ -16,6 +16,8 @@ verification.
 - **Text objects** in Vim mode (`af`/`if`, `ac`/`ic`, `gc`).
 - **Runnable tests** for `test "..." { ... }` (inline run indicator) and tasks
   for `blood check`, `blood test`, `blood test current file`, and `blood build`.
+  Tasks use `blood` from `PATH`, falling back to `~/.blood/bin/blood` and
+  `~/.local/blood/blood`.
 - **Language server** (`blood lsp`): diagnostics, hover, go-to-definition,
   document symbols, workspace symbols, and folding ranges.
 - **Automatic toolchain discovery/download** (Linux x86-64/arm64 and macOS
@@ -92,8 +94,12 @@ scanned as a flat token. These are upstream tree-sitter grammar limitations.
 ## Development
 
 ```sh
-cargo build --release --target wasm32-wasip1
+cargo build --release --target wasm32-wasip2
 ```
+
+Zed's extension builder uses the `wasm32-wasip2` target and compiles the
+grammar into `grammars/blood.wasm` with its WASI SDK. Those generated artifacts
+(`extension.wasm`, `grammars/`) are gitignored.
 
 Quick query checks with the `tree-sitter` CLI from a `tree-sitter-blood`
 checkout (or clone it next to this repository):
