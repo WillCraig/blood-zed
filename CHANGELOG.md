@@ -2,6 +2,25 @@
 
 All notable changes to `blood-zed` are documented here.
 
+## [0.1.1] - 2026-12-25
+
+### Updated for Blood 0.0.22
+
+- Verified against Blood 0.0.22 (latest release): the `blood lsp` protocol
+  and capabilities are unchanged (hover, definition, document/workspace
+  symbols, folding ranges, diagnostics) — smoke-tested against the 0.0.22
+  binary, including `type_mismatch` diagnostics.
+- Synced the `reference/skills/blood/` snapshot to upstream `v0.0.22`
+  (commit `0d07ddcf89721ce27cff19f8a346029fc0f28937`).
+- Highlights: enum variant names now also capture `@constant`, synced from
+  upstream `editors/zed/languages/blood/highlights.scm`.
+- Grammar pin unchanged (`53868306130cb4039580b2d12bf9d57684f93ab8`):
+  upstream still pins the same rev at v0.0.22 and `grammar.js` is unchanged
+  since 0.0.19. The pinned mirror predates upstream's `scanner.c` fixes
+  (0.0.22 multiline `assert`/`fail` dot chains; dev #4445 trailing-block
+  calls) — those will arrive with the next `tree-sitter-blood` mirror sync.
+- Extension version bumped to 0.1.1.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added
@@ -40,4 +59,5 @@ All notable changes to `blood-zed` are documented here.
 - Make tasks find `blood` when `~/.blood/bin` is not on the shell `PATH`.
 - Sort cached downloaded toolchains numerically by version.
 
+[0.1.1]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.1
 [0.1.0]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.0
