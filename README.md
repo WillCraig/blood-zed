@@ -6,7 +6,7 @@
   <a href="https://github.com/WillCraig/blood-zed/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/WillCraig/blood-zed?style=for-the-badge&logo=github&label=release&color=7c3aed"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge"></a>
   <a href="https://zed.dev"><img alt="Zed 1.33+" src="https://img.shields.io/badge/Zed-1.33%2B-8b5cf6?style=for-the-badge"></a>
-  <a href="https://blood-lang.org"><img alt="Blood 0.0.19" src="https://img.shields.io/badge/Blood-v0.0.19-e11d48?style=for-the-badge"></a>
+  <a href="https://blood-lang.org"><img alt="Blood 0.0.22" src="https://img.shields.io/badge/Blood-v0.0.22-e11d48?style=for-the-badge"></a>
   <a href="https://github.com/anomalyco/tree-sitter-blood"><img alt="Tree-sitter grammar" src="https://img.shields.io/badge/tree--sitter-grammar-0ea5e9?style=for-the-badge"></a>
   <br>
   <a href="https://github.com/WillCraig/blood-zed/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/WillCraig/blood-zed?style=for-the-badge&logo=github&color=f59e0b"></a>
@@ -133,7 +133,6 @@ Tests get an inline **▶** run indicator. Clicking it runs the matching task;
 
 ```text
 $ blood test -k "greets"
-query-v2  test  scope=workspace
 ok  listed=0 picked=1 executed=1 passed=1 failed=0 skipped=0 refused=0
 ✔ Task 'blood test greets' finished successfully
 ```
@@ -195,20 +194,28 @@ contextual keywords, variants, fields, interpolation names, and doc comments.
 Known upstream grammar deviations today: paren-less trailing-block calls without
 `()` (for example `std.os.filter { s, mut o => ... }`) and a few other edge
 forms can show parser errors, and block string interpolation is scanned as a
-flat token. These are tracked upstream in `tree-sitter-blood`.
+flat token. The trailing-block fix (`anomalyco/blood` #4445, 2026-12-25) and
+the 0.0.22 `scanner.c` fix for multiline `assert`/`fail` dot chains have landed
+upstream but are not in the pinned mirror rev yet; they will arrive with the
+next `anomalyco/tree-sitter-blood` sync and `rev` bump. These are tracked
+upstream in `tree-sitter-blood`.
 
 ## ✅ Verified in Zed
 
-Tested with **Zed 1.33.0** on Linux x86-64:
+Originally verified with **Zed 1.33.0** on Linux x86-64, including the real
+**Install Dev Extension** flow, `Blood` language detection and highlighting,
+outline/indent/bracket/text-object/runnable queries, the inline test run
+button, `blood lsp` hover and diagnostics, and clean-work-dir auto-download
+of the official Blood release.
 
-- [x] Real **Install Dev Extension** flow compiles and loads the extension
-- [x] `Blood` language detection and Tree-sitter highlighting
-- [x] Outline, indent, bracket, text-object, and runnable queries load cleanly
-- [x] Inline test run button executes a task and reports a passing test
-- [x] `blood lsp` launches from `~/.blood/bin/blood`
-- [x] Hover popup shows `greet()` signature
-- [x] Diagnostics show type mismatch squiggle and error count
-- [x] Clean work dir auto-downloads official Blood `0.0.19` release and launches it
+Re-verified for **Blood 0.0.22** (`0d07ddcf`, 2026-12-25):
+
+- [x] `blood lsp` 0.0.22 protocol smoke test: capabilities, hover, definition,
+  document/workspace symbols, folding ranges, and `type_mismatch` diagnostics
+- [x] All `languages/blood/*.scm` queries compile against the pinned grammar
+- [x] `blood test -k <name>` runnable task command passes on 0.0.22
+- [x] 0.0.22 release assets for Linux x86-64/arm64 and macOS arm64 match the
+  downloader's naming and layout expectations
 - [x] `cargo test` (4 unit tests), clippy, and `wasm32-wasip2` build pass
 
 ## 🛠 Development

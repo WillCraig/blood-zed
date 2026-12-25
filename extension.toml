@@ -1,7 +1,7 @@
 id = "blood"
 name = "Blood"
 description = "Blood language support: syntax highlighting, outline, indentation, tasks, and the `blood lsp` language server."
-version = "0.1.0"
+version = "0.1.1"
 schema_version = 1
 authors = ["Will Craig"]
 repository = "https://github.com/WillCraig/blood-zed"
