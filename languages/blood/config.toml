@@ -5,6 +5,7 @@ first_line_pattern = '^#!.*\bblood\b'
 line_comments = ["// ", "/// "]
 tab_size = 4
 word_characters = ["#"]
+debuggers = ["CodeLLDB", "GDB"]
 
 brackets = [
   { start = "(", end = ")", close = true, newline = true },

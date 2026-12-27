@@ -2,10 +2,27 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
-use zed_extension_api::{self as zed, settings::LspSettings, LanguageServerId, Result, Worktree};
+use zed_extension_api::{
+    self as zed, serde_json::json, settings::LspSettings, LanguageServerId, Result, Worktree,
+};
 
 const BLOOD_REPO: &str = "anomalyco/blood";
 const BLOOD_LANGUAGE_SERVER_ID: &str = "blood";
+
+/// How the `blood run current file` task in `languages/blood/tasks.json` ends.
+const RUN_FILE: &str = r#"exec "$b" run "$ZED_FILE""#;
+
+/// Sets `$b` to the toolchain, with the same lookup as `languages/blood/tasks.json`.
+const FIND_BLOOD: &str = r#"b=$(command -v blood 2>/dev/null || true); [ -n "$b" ] || b="$HOME/.blood/bin/blood"; [ -x "$b" ] || b="$HOME/.local/blood/blood"; [ -x "$b" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; "#;
+
+const BUILD_ENTRY: &str = r#"exec "$b" build --dev --symbols "$@""#;
+
+/// `blood build` takes an entry such as `app.main`, not a file, so read the
+/// file's namespace first.
+const BUILD_FILE: &str = r#"f=$1; shift; exec "$b" build --dev --symbols "$(sed -n 's/^namespace *\([A-Za-z0-9_.#]*\).*/\1/p' "$f" | head -n 1).main" "$@""#;
+
+/// `.blood/` is in the `.gitignore` that `blood new` writes.
+const DEBUG_BINARY: &str = "$ZED_WORKTREE_ROOT/.blood/debug/zed-$ZED_STEM";
 
 struct BloodExtension {
     cached_binary_path: Option<String>,
@@ -207,6 +224,58 @@ fn release_host(platform: zed::Os, arch: zed::Architecture) -> Result<&'static s
     }
 }
 
+/// Turns a `blood run` task into a build with debug symbols, plus the arguments
+/// for the program itself. Returns `None` for every other task.
+fn debug_build(task: &zed::TaskTemplate) -> Option<(zed::TaskTemplate, Vec<String>)> {
+    // Zed splices task arguments into the shell unquoted, so tasks quote them
+    // themselves, but it does quote the arguments of a debug build.
+    let args: Vec<&str> = task.args.iter().map(|arg| arg.trim_matches('"')).collect();
+    let (target, program_args) = match (task.command.as_str(), args.as_slice()) {
+        (command, []) if command.ends_with(RUN_FILE) => (Some("$ZED_FILE"), Vec::new()),
+        ("blood", ["run", rest @ ..]) => {
+            let split = rest.iter().position(|arg| *arg == "--");
+            let (run_args, program_args) = match split {
+                Some(index) => (&rest[..index], &rest[index + 1..]),
+                None => (rest, &rest[rest.len()..]),
+            };
+            let mut target = None;
+            for arg in run_args {
+                match *arg {
+                    "--dev" | "--release" | "--symbols" => {}
+                    flag if flag.starts_with('-') => return None,
+                    _ if target.is_some() => return None,
+                    entry => target = Some(entry),
+                }
+            }
+            (target, program_args.to_vec())
+        }
+        _ => return None,
+    };
+
+    let is_file = target.is_some_and(|name| name == "$ZED_FILE" || name.ends_with(".blood"));
+    let build = if is_file { BUILD_FILE } else { BUILD_ENTRY };
+    let mut build_args = vec![
+        "-c".to_string(),
+        format!("{FIND_BLOOD}{build}"),
+        "blood-build".to_string(),
+    ];
+    build_args.extend(target.map(str::to_string));
+    build_args.extend(["-o".to_string(), DEBUG_BINARY.to_string()]);
+
+    let template = zed::TaskTemplate {
+        label: format!("{} (debug build)", task.label),
+        command: "sh".to_string(),
+        args: build_args,
+        env: task.env.clone(),
+        // The package may sit below the worktree root, and Blood only looks upwards.
+        cwd: Some("$ZED_DIRNAME".to_string()),
+    };
+    Some((
+        template,
+        program_args.into_iter().map(str::to_string).collect(),
+    ))
+}
+
 impl zed::Extension for BloodExtension {
     fn new() -> Self {
         Self {
@@ -271,6 +340,48 @@ impl zed::Extension for BloodExtension {
             args,
             env: merge_env(shell_env, env_overrides.as_ref()),
         })
+    }
+
+    fn dap_locator_create_scenario(
+        &mut self,
+        locator_name: String,
+        build_task: zed::TaskTemplate,
+        resolved_label: String,
+        debug_adapter_name: String,
+    ) -> Option<zed::DebugScenario> {
+        let (template, program_args) = debug_build(&build_task)?;
+        let cwd = build_task.cwd.as_deref().unwrap_or("$ZED_WORKTREE_ROOT");
+        Some(zed::DebugScenario {
+            label: resolved_label,
+            adapter: debug_adapter_name,
+            build: Some(zed::BuildTaskDefinition::Template(
+                zed::BuildTaskDefinitionTemplatePayload {
+                    locator_name: Some(locator_name),
+                    template,
+                },
+            )),
+            config: json!({ "args": program_args, "cwd": cwd }).to_string(),
+            tcp_connection: None,
+        })
+    }
+
+    fn run_dap_locator(
+        &mut self,
+        _locator_name: String,
+        build_task: zed::TaskTemplate,
+    ) -> Result<zed::DebugRequest, String> {
+        // `debug_build` always puts the output path last.
+        let program = build_task
+            .args
+            .last()
+            .cloned()
+            .ok_or("the Blood debug build has no output path")?;
+        Ok(zed::DebugRequest::Launch(zed::LaunchRequest {
+            program,
+            cwd: build_task.cwd,
+            args: Vec::new(),
+            envs: Vec::new(),
+        }))
     }
 }
 
@@ -339,5 +450,52 @@ mod tests {
             Some(PathBuf::from("C:/Users/test"))
         );
         assert_eq!(home_dir(&env(&[])), None);
+    }
+
+    fn task(command: &str, args: &[&str]) -> zed::TaskTemplate {
+        zed::TaskTemplate {
+            label: "task".to_string(),
+            command: command.to_string(),
+            args: args.iter().map(|arg| arg.to_string()).collect(),
+            env: Vec::new(),
+            cwd: None,
+        }
+    }
+
+    #[test]
+    fn debug_build_ignores_other_tasks() {
+        assert!(debug_build(&task("cargo", &["run"])).is_none());
+        assert!(debug_build(&task("blood", &["test"])).is_none());
+        assert!(debug_build(&task("blood", &["run", "--target", "wasm32"])).is_none());
+    }
+
+    #[test]
+    fn debug_build_splits_entry_and_program_args() {
+        let run = task(
+            "blood",
+            &["run", "--release", "\"app.main\"", "--", "-v", "x"],
+        );
+        let (build, program_args) = debug_build(&run).unwrap();
+        assert!(build.args[1].ends_with(BUILD_ENTRY));
+        assert_eq!(build.args[3..], ["app.main", "-o", DEBUG_BINARY]);
+        assert_eq!(program_args, ["-v", "x"]);
+    }
+
+    #[test]
+    fn debug_build_accepts_the_bundled_run_task() {
+        let tasks: zed::serde_json::Value =
+            zed::serde_json::from_str(include_str!("../languages/blood/tasks.json")).unwrap();
+        let run = tasks
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|task| task["tags"][0] == "blood-main")
+            .unwrap();
+        let command = run["command"].as_str().unwrap();
+        assert!(command.starts_with(FIND_BLOOD));
+
+        let (build, _) = debug_build(&task(command, &[])).unwrap();
+        assert!(build.args[1].ends_with(BUILD_FILE));
+        assert_eq!(build.args[3..], ["$ZED_FILE", "-o", DEBUG_BINARY]);
     }
 }
