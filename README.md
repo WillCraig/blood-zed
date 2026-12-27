@@ -45,6 +45,7 @@
 | 🧭 | **Outline & navigation** | Symbols for functions, structs, enums, traits, impls, services, layers, bundles, types, constants, namespaces, and tests. |
 | 🧠 | **Language server** | `blood lsp` provides diagnostics, hover, go-to-definition, document symbols, workspace symbols, and folding ranges. |
 | ▶️ | **Runnable tests** | Inline run indicators on `test "..."` blocks, bound to `blood test -k <name>`. |
+| ✂️ | **Snippets** | `fn`, `main`, `test`, `prop`, `struct`, `enum`, `impl`, `service`, `layer`, `match`, `provide`, and `derive`. |
 | 📋 | **Task recipes** | `blood check`, `blood test`, `blood test current file`, and `blood build` — with automatic binary fallback. |
 | 📦 | **Auto toolchain** | Finds `blood` on `PATH` or `~/.blood/bin/blood`; otherwise downloads the latest official release for Linux x86-64/arm64 or macOS arm64. |
 | 🎯 | **Bracket magic** | Smart brackets for `()`, `[]`, `{}`, `"..."`, `"""..."""`, and `'...'` with string/comment exclusions. |

@@ -5,6 +5,7 @@ version = "0.1.2"
 schema_version = 1
 authors = ["Will Craig"]
 repository = "https://github.com/WillCraig/blood-zed"
+snippets = ["./snippets/blood.json"]
 
 [language_servers.blood]
 name = "Blood"

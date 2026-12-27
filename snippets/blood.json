@@ -1,0 +1,54 @@
+{
+  "Function": {
+    "prefix": "fn",
+    "body": ["fn ${1:name}(${2}) -> ${3:u64} {", "    $0", "}"]
+  },
+  "Main": {
+    "prefix": "main",
+    "body": [
+      "pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {",
+      "    std.sys.Stdio.write_out(\"${1:hello}\\n\")?$0",
+      "}"
+    ]
+  },
+  "Test": {
+    "prefix": "test",
+    "body": ["test \"${1:name}\" {", "    assert $0", "}"]
+  },
+  "Property test": {
+    "prefix": "prop",
+    "body": ["prop \"${1:name}\" (${2:n: u64}) {", "    assert $0", "}"]
+  },
+  "Struct": {
+    "prefix": "struct",
+    "body": ["struct ${1:Name} {", "    ${2:field}: ${3:u64},$0", "}"]
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": ["enum ${1:Name} {", "    ${2:Variant},$0", "}"]
+  },
+  "Implement trait": {
+    "prefix": "impl",
+    "body": ["impl ${1:Trait} for ${2:Type} {", "    $0", "}"]
+  },
+  "Service": {
+    "prefix": "service",
+    "body": ["service ${1:Name} {", "    fn ${2:op}() -> ${3:u64}$0", "}"]
+  },
+  "Layer": {
+    "prefix": "layer",
+    "body": ["layer ${1:Live}: ${2:Service} {", "    $0", "}"]
+  },
+  "Match": {
+    "prefix": "match",
+    "body": ["match ${1:value} {", "    ${2:.Some(x)} => $0,", "}"]
+  },
+  "Provide": {
+    "prefix": "provide",
+    "body": ["provide { ${1:std.sys.MemFs} } {", "    $0", "}"]
+  },
+  "Derive": {
+    "prefix": "derive",
+    "body": "@derive(${1:Copy})$0"
+  }
+}

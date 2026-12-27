@@ -2,6 +2,12 @@
 
 All notable changes to `blood-zed` are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Snippets for common Blood items in `snippets/blood.json`.
+
 ## [0.1.2] - 2026-12-26
 
 ### Updated for Blood 0.0.24
