@@ -2,6 +2,26 @@
 
 All notable changes to `blood-zed` are documented here.
 
+## [0.1.2] - 2026-12-26
+
+### Updated for Blood 0.0.24
+
+- Verified against Blood 0.0.24 (latest release): LSP internals changed
+  substantially since 0.0.22, but the protocol and capabilities are unchanged
+  (hover, definition, document/workspace symbols, folding ranges,
+  diagnostics) — smoke-tested against the 0.0.24 binary.
+- Synced the `reference/skills/blood/` snapshot to upstream `v0.0.24`
+  (commit `41b020de0f8213cccfbd1d538d937ca0eb4b9c1a`); upstream removed
+  `gen-std-sig`, `gen-errors`, and `check-examples` from the skill.
+- Highlights: `fn_item` query now anchors on the trailing header node so
+  `fn Type.method` captures the final segment (`method`), synced from
+  upstream dev (#7172) and validated against the pinned grammar.
+- Grammar pin unchanged (`53868306130cb4039580b2d12bf9d57684f93ab8`):
+  upstream still pins the same rev at v0.0.24. The mirror has not synced
+  since 2026-12-22, so the 0.0.23 trailing-block grammar fix (#4445) and
+  the 0.0.22 `scanner.c` dot-chain fix will arrive with the next sync.
+- Extension version bumped to 0.1.2.
+
 ## [0.1.1] - 2026-12-25
 
 ### Updated for Blood 0.0.22
@@ -59,5 +79,6 @@ All notable changes to `blood-zed` are documented here.
 - Make tasks find `blood` when `~/.blood/bin` is not on the shell `PATH`.
 - Sort cached downloaded toolchains numerically by version.
 
+[0.1.2]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.2
 [0.1.1]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.1
 [0.1.0]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.0
