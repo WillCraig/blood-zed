@@ -2,6 +2,16 @@
 
 All notable changes to `blood-zed` are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Debugging: a debug locator turns `blood run` tasks into CodeLLDB or GDB
+  sessions, building with `--dev --symbols` into `.blood/debug/`, with inline
+  variable values from `languages/blood/debugger.scm`.
+- Run indicator on `fn main`, bound to a new `blood run current file` task.
+- Snippets for common Blood items in `snippets/blood.json`.
+
 ## [0.1.2] - 2026-12-26
 
 ### Updated for Blood 0.0.24

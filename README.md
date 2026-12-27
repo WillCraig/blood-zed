@@ -44,8 +44,10 @@
 | 🎨 | **Tree-sitter highlighting** | Rich syntax colors for namespaces, types, functions, fields, variants, strings, interpolations, attributes, operators, and doc comments. |
 | 🧭 | **Outline & navigation** | Symbols for functions, structs, enums, traits, impls, services, layers, bundles, types, constants, namespaces, and tests. |
 | 🧠 | **Language server** | `blood lsp` provides diagnostics, hover, go-to-definition, document symbols, workspace symbols, and folding ranges. |
-| ▶️ | **Runnable tests** | Inline run indicators on `test "..."` blocks, bound to `blood test -k <name>`. |
-| 📋 | **Task recipes** | `blood check`, `blood test`, `blood test current file`, and `blood build` — with automatic binary fallback. |
+| ▶️ | **Runnable programs & tests** | Inline run indicators on `fn main` and on `test "..."` blocks, bound to `blood run` and `blood test -k <name>`. |
+| 🐞 | **Debugging** | Start a CodeLLDB or GDB session from the `fn main` indicator, with breakpoints and inline variable values. |
+| ✂️ | **Snippets** | `fn`, `main`, `test`, `prop`, `struct`, `enum`, `impl`, `service`, `layer`, `match`, `provide`, and `derive`. |
+| 📋 | **Task recipes** | `blood run current file`, `blood check`, `blood test`, `blood test current file`, and `blood build` — with automatic binary fallback. |
 | 📦 | **Auto toolchain** | Finds `blood` on `PATH` or `~/.blood/bin/blood`; otherwise downloads the latest official release for Linux x86-64/arm64 or macOS arm64. |
 | 🎯 | **Bracket magic** | Smart brackets for `()`, `[]`, `{}`, `"..."`, `"""..."""`, and `'...'` with string/comment exclusions. |
 | 🔤 | **Blood-aware editing** | Comment toggling (`//` and `///`), 4-space indentation, `r#` raw-identifier word characters, and Blood shebang detection. |
@@ -141,6 +143,7 @@ Available tasks from the task picker:
 
 | Task | Command |
 | :-- | :-- |
+| `blood run current file` | Runnable-bound `blood run $ZED_FILE` |
 | `blood check` | Type/ownership/lint check |
 | `blood test` | Run the project tests |
 | `blood test current file` | `blood test $ZED_RELATIVE_FILE` |
@@ -149,6 +152,19 @@ Available tasks from the task picker:
 
 Tasks resolve `blood` from `PATH`, then `~/.blood/bin/blood`, then
 `~/.local/blood/blood`.
+
+## 🐞 Debug from Zed
+
+Set a breakpoint, click the **▶** indicator next to `fn main`, and pick
+**debug: blood run current file**. The extension builds the program with
+`blood build --dev --symbols` into `.blood/debug/` and starts CodeLLDB, or GDB
+if you list it first in the `debuggers` setting. Your own `blood run` tasks get
+a debug counterpart too.
+
+Limits today, both from Blood itself:
+
+- Tests can't be debugged: `blood test` leaves no binary to launch.
+- `str`, enum, and tuple values show as unavailable in the debugger.
 
 ## 🎨 Syntax taste
 
@@ -187,7 +203,8 @@ contextual keywords, variants, fields, interpolation names, and doc comments.
   - `languages/blood/indents.scm`
   - `languages/blood/outline.scm`
   - `languages/blood/textobjects.scm` (Vim text objects)
-  - `languages/blood/runnables.scm` (test run indicators)
+  - `languages/blood/runnables.scm` (program and test run indicators)
+  - `languages/blood/debugger.scm` (inline debugger values)
 - **Reference**: `reference/skills/blood/` is a snapshot of the upstream Blood
   skill (language, errors, traps, and checked examples).
 

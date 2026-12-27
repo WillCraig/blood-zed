@@ -5,6 +5,7 @@ version = "0.1.2"
 schema_version = 1
 authors = ["Will Craig"]
 repository = "https://github.com/WillCraig/blood-zed"
+snippets = ["./snippets/blood.json"]
 
 [language_servers.blood]
 name = "Blood"
@@ -15,3 +16,6 @@ languages = ["Blood"]
 [grammars.blood]
 repository = "https://github.com/anomalyco/tree-sitter-blood"
 rev = "53868306130cb4039580b2d12bf9d57684f93ab8"
+
+# Turns `blood run` tasks into debug sessions.
+[debug_locators.blood]

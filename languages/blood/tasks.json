@@ -1,5 +1,10 @@
 [
   {
+    "label": "blood run current file",
+    "command": "b=$(command -v blood 2>/dev/null || true); [ -n \"$b\" ] || b=\"$HOME/.blood/bin/blood\"; [ -x \"$b\" ] || b=\"$HOME/.local/blood/blood\"; [ -x \"$b\" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; exec \"$b\" run \"$ZED_FILE\"",
+    "tags": ["blood-main"]
+  },
+  {
     "label": "blood check",
     "command": "b=$(command -v blood 2>/dev/null || true); [ -n \"$b\" ] || b=\"$HOME/.blood/bin/blood\"; [ -x \"$b\" ] || b=\"$HOME/.local/blood/blood\"; [ -x \"$b\" ] || { echo 'blood not found in PATH, ~/.blood/bin, or ~/.local/blood' >&2; exit 127; }; exec \"$b\" check"
   },
