@@ -2,6 +2,36 @@
 
 All notable changes to `blood-zed` are documented here.
 
+## [0.1.3] - 2027-01-02
+
+### Updated for Blood 0.0.30
+
+- Verified against Blood 0.0.30 (latest compiler release): `blood lsp`
+  protocol and capabilities are unchanged (hover, definition,
+  document/workspace symbols, folding ranges, `type_mismatch`
+  diagnostics) — smoke-tested against the 0.0.30 binary.
+- Auto-download now selects the latest compiler release (`v0.0.30`, and
+  later CalVer tags such as `v2027.1.1`) from `anomalyco/blood`. The
+  repository also publishes tool releases (`bwc`, `blood-tools`, …)
+  that sort ahead of the compiler on GitHub's release list, which made
+  `latest_github_release` miss the Blood toolchain archives.
+- Grammar: pin generated Blood 0.0.30 parser
+  `f79ccee0d9553287871b9fb97df063a41a29ebc5` from
+  `WillCraig/tree-sitter-blood`. The official
+  `anomalyco/tree-sitter-blood` mirror is still at
+  `53868306130cb4039580b2d12bf9d57684f93ab8` (2026-12-22). The new
+  parser includes the 0.0.23 trailing-block fix and later scanner
+  updates. Block string interpolation is still scanned as a flat token.
+- Highlights: capture `function.call` on `call_block_expr` so
+  paren-less trailing-block calls color as calls.
+- Synced the `reference/skills/blood/` snapshot to upstream `v0.0.30`
+  (commit `c28f09053cb2fdabfd3bd6ee6aa8222ad3614309`), including the new
+  `references/packages.md`.
+- `blood test -k <name>` still passes on 0.0.30. Release assets for
+  Linux x86-64/arm64 and macOS arm64 keep the downloader's naming and
+  layout.
+- Extension version bumped to 0.1.3.
+
 ## [0.1.2] - 2026-12-26
 
 ### Updated for Blood 0.0.24
@@ -79,6 +109,7 @@ All notable changes to `blood-zed` are documented here.
 - Make tasks find `blood` when `~/.blood/bin` is not on the shell `PATH`.
 - Sort cached downloaded toolchains numerically by version.
 
+[0.1.3]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.3
 [0.1.2]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.2
 [0.1.1]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.1
 [0.1.0]: https://github.com/WillCraig/blood-zed/releases/tag/v0.1.0

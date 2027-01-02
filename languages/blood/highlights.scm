@@ -110,6 +110,10 @@
   function: (primary (path (path_segment (identifier) @function.call))))
 (generic_call_expr
   function: (member_expr property: (identifier) @function.call))
+(call_block_expr
+  function: (path (path_segment (identifier) @function.call)))
+(call_block_expr
+  function: (member_expr property: (identifier) @function.call))
 
 ;;; Members, fields, parameters
 (member_expr property: [(identifier) (raw_identifier)] @property)

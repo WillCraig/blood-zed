@@ -2,10 +2,13 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 
+use zed_extension_api::http_client::{HttpMethod, HttpRequest, HttpResponse, RedirectPolicy};
 use zed_extension_api::{self as zed, settings::LspSettings, LanguageServerId, Result, Worktree};
 
 const BLOOD_REPO: &str = "anomalyco/blood";
 const BLOOD_LANGUAGE_SERVER_ID: &str = "blood";
+const GITHUB_RELEASES_URL: &str =
+    "https://api.github.com/repos/anomalyco/blood/releases?per_page=100";
 
 struct BloodExtension {
     cached_binary_path: Option<String>,
@@ -48,14 +51,8 @@ impl BloodExtension {
             language_server_id,
             &zed::LanguageServerInstallationStatus::CheckingForUpdate,
         );
-        let release = zed::latest_github_release(
-            BLOOD_REPO,
-            zed::GithubReleaseOptions {
-                require_assets: true,
-                pre_release: false,
-            },
-        )
-        .map_err(|error| format!("failed to check for the latest Blood release: {error}"))?;
+        let release = latest_compiler_release()
+            .map_err(|error| format!("failed to check for the latest Blood release: {error}"))?;
 
         let version = release.version.trim_start_matches('v').to_string();
         let asset_name = format!("blood-{version}-{host}.tar.gz");
@@ -110,7 +107,7 @@ impl BloodExtension {
             .flatten()
             .filter_map(|entry| {
                 let name = entry.file_name().to_string_lossy().into_owned();
-                if !name.starts_with("blood-") {
+                if !compiler_download_dir(&name) {
                     return None;
                 }
                 let binary_path = format!("{name}/blood");
@@ -133,7 +130,7 @@ impl BloodExtension {
             let Some(name) = file_name.to_str() else {
                 continue;
             };
-            if name != keep_dir && name.starts_with("blood-") {
+            if name != keep_dir && compiler_download_dir(name) {
                 let _ = fs::remove_dir_all(entry.path());
             }
         }
@@ -172,6 +169,145 @@ fn version_key(name: &str) -> Vec<u64> {
                 .unwrap_or(0)
         })
         .collect()
+}
+
+fn is_compiler_version(version: &str) -> bool {
+    let mut count = 0usize;
+    for part in version.split('.') {
+        if part.is_empty() || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+            return false;
+        }
+        count += 1;
+    }
+    count >= 2
+}
+
+fn compiler_release_tag(tag: &str) -> bool {
+    tag.strip_prefix('v').is_some_and(is_compiler_version)
+}
+
+fn compiler_download_dir(name: &str) -> bool {
+    name.strip_prefix("blood-").is_some_and(is_compiler_version)
+}
+
+struct CompilerRelease {
+    version: String,
+    assets: Vec<CompilerAsset>,
+}
+
+struct CompilerAsset {
+    name: String,
+    download_url: String,
+}
+
+fn latest_compiler_release() -> Result<CompilerRelease> {
+    match latest_compiler_release_from_github() {
+        Ok(release) => Ok(release),
+        Err(list_error) => {
+            let release = zed::latest_github_release(
+                BLOOD_REPO,
+                zed::GithubReleaseOptions {
+                    require_assets: true,
+                    pre_release: false,
+                },
+            )
+            .map_err(|error| {
+                format!("{list_error}; GitHub latest-release fallback failed: {error}")
+            })?;
+            if !compiler_release_tag(&release.version) {
+                return Err(format!(
+                    "{list_error}; GitHub latest release {} is not a Blood compiler release",
+                    release.version
+                ));
+            }
+            Ok(CompilerRelease {
+                version: release.version,
+                assets: release
+                    .assets
+                    .into_iter()
+                    .map(|asset| CompilerAsset {
+                        name: asset.name,
+                        download_url: asset.download_url,
+                    })
+                    .collect(),
+            })
+        }
+    }
+}
+
+fn latest_compiler_release_from_github() -> Result<CompilerRelease> {
+    let mut url = GITHUB_RELEASES_URL.to_string();
+    loop {
+        let response = github_get(&url)?;
+        let releases: Vec<zed::serde_json::Value> = zed::serde_json::from_slice(&response.body)
+            .map_err(|error| format!("failed to parse GitHub releases from {url}: {error}"))?;
+        if let Some(release) = releases.into_iter().find_map(compiler_release_from_json) {
+            return Ok(release);
+        }
+        match next_github_page(&response.headers) {
+            Some(next) => url = next,
+            None => {
+                return Err(
+                    "GitHub releases for anomalyco/blood did not include a compiler release"
+                        .to_string(),
+                )
+            }
+        }
+    }
+}
+
+fn compiler_release_from_json(release: zed::serde_json::Value) -> Option<CompilerRelease> {
+    if release.get("draft").and_then(|value| value.as_bool()) == Some(true)
+        || release.get("prerelease").and_then(|value| value.as_bool()) == Some(true)
+    {
+        return None;
+    }
+    let version = release.get("tag_name")?.as_str()?.to_string();
+    if !compiler_release_tag(&version) {
+        return None;
+    }
+    let assets = release
+        .get("assets")?
+        .as_array()?
+        .iter()
+        .filter_map(|asset| {
+            Some(CompilerAsset {
+                name: asset.get("name")?.as_str()?.to_string(),
+                download_url: asset.get("browser_download_url")?.as_str()?.to_string(),
+            })
+        })
+        .collect::<Vec<_>>();
+    if assets.is_empty() {
+        return None;
+    }
+    Some(CompilerRelease { version, assets })
+}
+
+fn github_get(url: &str) -> Result<HttpResponse> {
+    HttpRequest::builder()
+        .method(HttpMethod::Get)
+        .url(url)
+        .header("Accept", "application/vnd.github+json")
+        .header("User-Agent", "blood-zed")
+        .redirect_policy(RedirectPolicy::FollowAll)
+        .build()?
+        .fetch()
+}
+
+fn next_github_page(headers: &[(String, String)]) -> Option<String> {
+    let (_, link) = headers
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case("link"))?;
+    for part in link.split(',') {
+        let part = part.trim();
+        if !part.contains("rel=\"next\"") {
+            continue;
+        }
+        let start = part.find('<')? + 1;
+        let end = part[start..].find('>')? + start;
+        return Some(part[start..end].to_string());
+    }
+    None
 }
 
 fn env_value(env: &[(String, String)], key: &str) -> Option<String> {
@@ -326,6 +462,49 @@ mod tests {
         assert_eq!(version_key("blood-0.0.19"), vec![0, 0, 19]);
         assert_eq!(version_key("blood-v0.0.19"), vec![0, 0, 19]);
         assert_eq!(version_key("blood-0.0.20-rc1"), vec![0, 0, 20]);
+        assert!(version_key("blood-2027.1.1") > version_key("blood-0.0.30"));
+    }
+
+    #[test]
+    fn compiler_release_tags_ignore_tool_releases() {
+        assert!(compiler_release_tag("v0.0.30"));
+        assert!(compiler_release_tag("v2027.1.1"));
+        assert!(!compiler_release_tag("bwc-v0.1.0"));
+        assert!(!compiler_release_tag("blood-tools-v0.3.0"));
+        assert!(!compiler_release_tag("v0.0.30-rc1"));
+        assert!(compiler_download_dir("blood-0.0.30"));
+        assert!(compiler_download_dir("blood-2027.1.1"));
+        assert!(!compiler_download_dir("blood-bwc-v0.1.0"));
+    }
+
+    #[test]
+    fn picks_first_compiler_release_from_mixed_github_list() {
+        let releases = zed::serde_json::json!([
+            {
+                "tag_name": "bwc-v0.1.0",
+                "draft": false,
+                "prerelease": false,
+                "assets": [{ "name": "SHA256SUMS.txt", "browser_download_url": "https://example.invalid/sums" }]
+            },
+            {
+                "tag_name": "v0.0.30",
+                "draft": false,
+                "prerelease": false,
+                "assets": [{
+                    "name": "blood-0.0.30-linux-x86_64.tar.gz",
+                    "browser_download_url": "https://example.invalid/blood"
+                }]
+            }
+        ]);
+        let picked = releases
+            .as_array()
+            .unwrap()
+            .iter()
+            .cloned()
+            .find_map(compiler_release_from_json)
+            .unwrap();
+        assert_eq!(picked.version, "v0.0.30");
+        assert_eq!(picked.assets[0].name, "blood-0.0.30-linux-x86_64.tar.gz");
     }
 
     #[test]

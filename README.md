@@ -6,7 +6,7 @@
   <a href="https://github.com/WillCraig/blood-zed/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/WillCraig/blood-zed?style=for-the-badge&logo=github&label=release&color=7c3aed"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge"></a>
   <a href="https://zed.dev"><img alt="Zed 1.33+" src="https://img.shields.io/badge/Zed-1.33%2B-8b5cf6?style=for-the-badge"></a>
-  <a href="https://blood-lang.org"><img alt="Blood 0.0.24" src="https://img.shields.io/badge/Blood-v0.0.24-e11d48?style=for-the-badge"></a>
+  <a href="https://blood-lang.org"><img alt="Blood 0.0.30" src="https://img.shields.io/badge/Blood-v0.0.30-e11d48?style=for-the-badge"></a>
   <a href="https://github.com/anomalyco/tree-sitter-blood"><img alt="Tree-sitter grammar" src="https://img.shields.io/badge/tree--sitter-grammar-0ea5e9?style=for-the-badge"></a>
   <br>
   <a href="https://github.com/WillCraig/blood-zed/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/WillCraig/blood-zed?style=for-the-badge&logo=github&color=f59e0b"></a>
@@ -34,8 +34,8 @@
 
 > [!WARNING]
 > Blood is early pre-alpha and changes without backward compatibility. The
-> extension tracks the `anomalyco/tree-sitter-blood` grammar mirror and the
-> current `blood lsp` protocol.
+> extension tracks the Blood 0.0.30 Tree-sitter grammar and the current
+> `blood lsp` protocol.
 
 ## ✨ What you get
 
@@ -121,7 +121,8 @@ Point Zed at a specific Binary or tweak its environment:
 3. `~/.blood/bin/blood`, `~/.blood/default/blood`, `~/.local/blood/blood`,
    `~/.local/bin/blood`, or `$BLOOD_HOME/bin/blood`
 4. Latest downloaded official release in the extension work directory
-5. Download the latest `anomalyco/blood` release (Linux x86-64/arm64, macOS arm64)
+5. Download the latest Blood compiler release from `anomalyco/blood`
+   (Linux x86-64/arm64, macOS arm64)
 
 If you're on another platform, install Blood manually and make sure it's on
 `PATH` or set `lsp.blood.binary.path`.
@@ -176,10 +177,13 @@ contextual keywords, variants, fields, interpolation names, and doc comments.
 
 ## 📦 Grammar & queries
 
-- **Grammar**: [`anomalyco/tree-sitter-blood`](https://github.com/anomalyco/tree-sitter-blood),
-  pinned in `extension.toml` to rev
-  `53868306130cb4039580b2d12bf9d57684f93ab8` (generated `src/parser.c` and
-  `src/scanner.c` live at the mirror's root).
+- **Grammar**: generated from Blood 0.0.30 `editors/tree-sitter` and pinned
+  in `extension.toml` to [`WillCraig/tree-sitter-blood`](https://github.com/WillCraig/tree-sitter-blood)
+  rev `f79ccee0d9553287871b9fb97df063a41a29ebc5` (generated `src/parser.c`
+  and `src/scanner.c` live at the repository root). The official
+  [`anomalyco/tree-sitter-blood`](https://github.com/anomalyco/tree-sitter-blood)
+  mirror is still at `53868306130cb4039580b2d12bf9d57684f93ab8`
+  (2026-12-22).
 - **Queries**: synced from upstream `editors/tree-sitter/queries/` plus Zed
   extras:
   - `languages/blood/highlights.scm`
@@ -189,17 +193,10 @@ contextual keywords, variants, fields, interpolation names, and doc comments.
   - `languages/blood/textobjects.scm` (Vim text objects)
   - `languages/blood/runnables.scm` (test run indicators)
 - **Reference**: `reference/skills/blood/` is a snapshot of the upstream Blood
-  skill (language, errors, traps, and checked examples).
+  skill (language, errors, traps, packages, and checked examples).
 
-Known upstream grammar deviations today: paren-less trailing-block calls without
-`()` (for example `std.os.filter { s, mut o => ... }`) and a few other edge
-forms can show parser errors, and block string interpolation is scanned as a
-flat token. The trailing-block fix (`anomalyco/blood` #4445, released in
-0.0.23) and the 0.0.22 `scanner.c` fix for multiline `assert`/`fail` dot
-chains are in upstream releases but not in the pinned mirror rev yet (the
-mirror last synced 2026-12-22); they will arrive with the next
-`anomalyco/tree-sitter-blood` sync and `rev` bump. These are tracked
-upstream in `tree-sitter-blood`.
+Known grammar deviation today: block string interpolation is scanned as a
+flat token, matching the upstream Tree-sitter grammar.
 
 ## ✅ Verified in Zed
 
@@ -209,15 +206,17 @@ outline/indent/bracket/text-object/runnable queries, the inline test run
 button, `blood lsp` hover and diagnostics, and clean-work-dir auto-download
 of the official Blood release.
 
-Re-verified for **Blood 0.0.24** (`41b020de`, 2026-12-26):
+Re-verified for **Blood 0.0.30** (`c28f0905`, 2027-01-01):
 
-- [x] `blood lsp` 0.0.24 protocol smoke test: capabilities, hover, definition,
+- [x] `blood lsp` 0.0.30 protocol smoke test: capabilities, hover, definition,
   document/workspace symbols, folding ranges, and `type_mismatch` diagnostics
 - [x] All `languages/blood/*.scm` queries compile against the pinned grammar
-- [x] `blood test -k <name>` runnable task command passes on 0.0.24
-- [x] 0.0.24 release assets for Linux x86-64/arm64 and macOS arm64 match the
+- [x] `blood test -k <name>` runnable task command passes on 0.0.30
+- [x] 0.0.30 release assets for Linux x86-64/arm64 and macOS arm64 match the
   downloader's naming and layout expectations
-- [x] `cargo test` (4 unit tests), clippy, and `wasm32-wasip2` build pass
+- [x] Auto-download selects compiler tag `v0.0.30` even though GitHub lists
+  newer `anomalyco/blood` tool releases first
+- [x] `cargo test`, clippy, and `wasm32-wasip2` build pass
 
 ## 🛠 Development
 

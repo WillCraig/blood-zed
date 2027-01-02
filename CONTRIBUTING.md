@@ -58,8 +58,11 @@ done
 
 ## Updating the grammar or queries
 
-- Grammar mirror: `https://github.com/anomalyco/tree-sitter-blood`.
-  Bump `rev` in `extension.toml` when upstream updates.
+- Grammar: prefer `https://github.com/anomalyco/tree-sitter-blood` when that
+  mirror is current. Blood 0.0.30 is pinned to the generated snapshot at
+  `https://github.com/WillCraig/tree-sitter-blood` because the official
+  mirror has not synced since 2026-12-22. Bump `rev` in `extension.toml`
+  when the grammar updates.
 - Upstream query source:
   `editors/tree-sitter/queries/` in `anomalyco/blood`. Copy changes into
   `languages/blood/`; keep Zed-specific `textobjects.scm`, `runnables.scm`,
